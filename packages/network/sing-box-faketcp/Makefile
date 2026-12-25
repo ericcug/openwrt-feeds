@@ -1,14 +1,18 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sing-box-faketcp
-PKG_VERSION:=1.14.0
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=https://github.com/ericcug/sing-box-faketcp.git
+PKG_SOURCE_VERSION?=$(shell git ls-remote --tags --sort=-v:refname $(PKG_SOURCE_URL) '*-faketcp' 2>/dev/null | grep -v '\^{}' | head -n1 | sed 's|.*refs/tags/||')
+ifeq ($(PKG_SOURCE_VERSION),)
+  PKG_SOURCE_VERSION:=master
+endif
+PKG_VERSION:=$(shell echo "$(PKG_SOURCE_VERSION)" | sed 's/^v//; s/-faketcp.*//; s/-\([a-z]*\)\.\([0-9]*\)/_\1\2/g')
+ifeq ($(PKG_VERSION),master)
+  PKG_VERSION:=0.0.0_git
+endif
 PKG_RELEASE:=1
-
-PKG_SOURCE_VERSION:=v1.14.4-faketcp
-PKG_SOURCE:=$(PKG_NAME)-$(patsubst v%,%,$(PKG_SOURCE_VERSION)).tar.gz
-PKG_HASH:=skip
-
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(patsubst v%,%,$(PKG_SOURCE_VERSION))
+PKG_MIRROR_HASH:=skip
 
 PKG_LICENSE:=GPL-3.0-or-later
 PKG_LICENSE_FILES:=LICENSE
@@ -20,14 +24,20 @@ PKG_USE_MIPS16:=0
 
 GO_PKG:=github.com/sagernet/sing-box
 GO_PKG_BUILD_PKG:=$(GO_PKG)/cmd/sing-box
-GO_PKG_TAGS:=with_gvisor with_quic with_dhcp with_wireguard with_utls with_acme with_tailscale with_naive_outbound with_openconnect badlinkname tfogo_checklinkname0 with_musl
+GO_PKG_TAGS:=with_gvisor with_quic with_dhcp with_wireguard with_utls with_acme with_tailscale with_naive_outbound with_openconnect badlinkname tfogo_checklinkname0
+ifeq ($(CONFIG_USE_GLIBC),)
+  GO_PKG_TAGS+=with_musl
+endif
+GO_PKG_LDFLAGS:=-checklinkname=0
 GO_PKG_LDFLAGS_X:= \
 	$(GO_PKG)/constant.Version=$(patsubst v%,%,$(PKG_SOURCE_VERSION))
 
-
-
 include $(INCLUDE_DIR)/package.mk
 include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk
+
+ifeq ($(CONFIG_USE_GLIBC),y)
+  TARGET_LDFLAGS:=$(filter-out -fuse-ld=bfd,$(TARGET_LDFLAGS)) -fuse-ld=lld
+endif
 
 define Package/sing-box-faketcp
   SECTION:=net

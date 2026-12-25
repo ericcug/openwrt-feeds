@@ -1,6 +1,9 @@
 include $(TOPDIR)/rules.mk
 
-RELEASE_VERSION:=3.16.0
+RELEASE_VERSION?=$(shell git ls-remote --tags --sort=-v:refname https://github.com/stackia/rtp2httpd.git 'v*' 2>/dev/null | grep -v '\^{}' | grep -vE 'alpha|beta|rc' | head -n1 | sed 's|.*refs/tags/v||')
+ifeq ($(RELEASE_VERSION),)
+  RELEASE_VERSION:=3.18.0
+endif
 
 PKG_VERSION:=$(shell echo "$(RELEASE_VERSION)" | sed 's/-\([a-z]*\)\.\([0-9]*\)/_\1\2/g')
 PKG_PO_VERSION:=$(PKG_VERSION)
