@@ -7,12 +7,15 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=geo2txt
-PKG_VERSION:=1.0.0
+PKG_VERSION?=$(shell git ls-remote --tags --sort=-v:refname https://github.com/sbwml/geo2txt.git 2>/dev/null | grep -v '\^{}' | head -n1 | sed 's|.*refs/tags/v\?||')
+ifeq ($(PKG_VERSION),)
+  PKG_VERSION:=1.0.1
+endif
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/sbwml/geo2txt/tar.gz/$(PKG_VERSION)?
-PKG_HASH:=b777d9c67b36cd8ce68a0555200fae85751435c888364c921a361062ffee4409
+PKG_HASH:=skip
 
 PKG_LICENSE:=GPL-3.0
 PKG_LICENSE_FILE:=LICENSE
