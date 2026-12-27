@@ -24,7 +24,7 @@ PKG_USE_MIPS16:=0
 
 GO_PKG:=github.com/sagernet/sing-box
 GO_PKG_BUILD_PKG:=$(GO_PKG)/cmd/sing-box
-GO_PKG_TAGS:=with_gvisor with_quic with_dhcp with_wireguard with_utls with_acme with_tailscale with_naive_outbound with_openconnect badlinkname tfogo_checklinkname0
+GO_PKG_TAGS:=with_gvisor with_quic with_dhcp with_wireguard with_utls with_acme with_tailscale with_openconnect badlinkname tfogo_checklinkname0
 ifeq ($(CONFIG_USE_GLIBC),)
   GO_PKG_TAGS+=with_musl
 endif
@@ -34,10 +34,6 @@ GO_PKG_LDFLAGS_X:= \
 
 include $(INCLUDE_DIR)/package.mk
 include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk
-
-ifeq ($(CONFIG_USE_GLIBC),y)
-  TARGET_LDFLAGS:=$(filter-out -fuse-ld=bfd,$(TARGET_LDFLAGS)) -fuse-ld=lld
-endif
 
 define Package/sing-box-faketcp
   SECTION:=net
