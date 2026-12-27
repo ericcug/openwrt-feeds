@@ -45,6 +45,7 @@ define Package/sing-box-faketcp
   TITLE:=The universal proxy platform (with faketcp)
   URL:=https://github.com/ericcug/sing-box-faketcp
   DEPENDS:=$(GO_ARCH_DEPENDS)
+  USERID:=sing-box=5566:sing-box=5566
 endef
 
 define Package/sing-box-faketcp/description
@@ -52,12 +53,12 @@ define Package/sing-box-faketcp/description
   This version includes faketcp support.
 endef
 
-
-
 define Package/sing-box-faketcp/install
 	$(call GoPackage/Package/Install/Bin,$(PKG_INSTALL_DIR))
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/sing-box $(1)/usr/bin/
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/sing-box.init $(1)/etc/init.d/sing-box
 endef
 
 $(eval $(call GoBinPackage,sing-box-faketcp))
