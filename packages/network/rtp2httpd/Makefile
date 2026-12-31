@@ -2,7 +2,10 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=rtp2httpd
 
-RELEASE_VERSION:=3.16.0
+RELEASE_VERSION?=$(shell git ls-remote --tags --sort=-v:refname https://github.com/stackia/rtp2httpd.git 'v*' 2>/dev/null | grep -v '\^{}' | grep -vE 'alpha|beta|rc' | head -n1 | sed 's|.*refs/tags/v||')
+ifeq ($(RELEASE_VERSION),)
+  RELEASE_VERSION:=3.18.0
+endif
 
 PKG_VERSION:=$(shell echo "$(RELEASE_VERSION)" | sed 's/-\([a-z]*\)\.\([0-9]*\)/_\1\2/g')
 PKG_RELEASE:=1
@@ -16,7 +19,7 @@ export RELEASE_VERSION
 
 PKG_SOURCE:=rtp2httpd-v$(RELEASE_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/stackia/rtp2httpd/tar.gz/v$(RELEASE_VERSION)?
-PKG_HASH:=83ff812c5b454cf70057bd2b714c891c8650260d4092d6b86629e451fda57d26
+PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk

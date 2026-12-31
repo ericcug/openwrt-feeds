@@ -1,12 +1,15 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=CloudflareSpeedTest
-PKG_VERSION:=2.3.6
+PKG_VERSION?=$(shell git ls-remote --tags --sort=-v:refname https://github.com/ericcug/CloudflareSpeedTest.git 'v*' 2>/dev/null | grep -v '\^{}' | head -n1 | sed 's|.*refs/tags/v||')
+ifeq ($(PKG_VERSION),)
+  PKG_VERSION:=2.3.6
+endif
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/ericcug/CloudflareSpeedTest/tar.gz/v$(PKG_VERSION)?
-PKG_HASH:=1138c74deb3bebea423e8166f61a1daa8fe5baf326a4b3c9305279436bae958a
+PKG_HASH:=skip
 
 PKG_LICENSE:=GPL-3.0
 PKG_LICENSE_FILES:=LICENSE

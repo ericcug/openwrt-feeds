@@ -4,6 +4,7 @@
 "require tools.widgets as widgets";
 "require fs";
 "require uci";
+"require ui";
 
 return view.extend({
   normalizeListenValues: function (value) {
@@ -577,7 +578,7 @@ return view.extend({
       "buffer_pool_max_size",
       _("Buffer Pool Max Size"),
       _(
-        "Maximum number of buffers in zero-copy pool. Each buffer is 1536 bytes. Default is 16384 (~24MB). Increase to improve throughput for multi-client concurrency."
+        "Maximum number of buffers in buffer pool. Each buffer is 1536 bytes. Default is 16384 (~24MB). Increase to improve throughput for multi-client concurrency."
       )
     );
     o.datatype = "range(1024, 1048576)";
@@ -624,18 +625,6 @@ return view.extend({
 
     o = s.taboption(
       "network",
-      form.Flag,
-      "zerocopy_on_send",
-      _("Zero-Copy on Send"),
-      _(
-        "Enable zero-copy send with MSG_ZEROCOPY for better performance. Requires kernel 4.14+ (MSG_ZEROCOPY support). On supported devices, this can improve throughput and reduce CPU usage, especially under high concurrent load. Recommended only when experiencing performance bottlenecks."
-      )
-    );
-    o.default = "0";
-    o.depends("use_config_file", "0");
-
-    o = s.taboption(
-      "network",
       form.Value,
       "rtsp_stun_server",
       _("RTSP STUN Server"),
@@ -671,6 +660,63 @@ return view.extend({
     o.datatype = "uinteger";
     o.placeholder = "7200";
     o.depends("use_config_file", "0");
+
+    o = s.taboption(
+      "player",
+      form.Button,
+      "_reload_m3u",
+      _("Reload M3U / EPG"),
+      _(
+        "Make the running service download the external M3U playlist and EPG again and reload them now, without waiting for the update interval. Save & Apply pending changes first. In config file mode, /etc/rtp2httpd.conf is reloaded as well."
+      )
+    );
+    o.inputtitle = _("Reload Now");
+    o.inputstyle = "reload";
+    o.onclick = function (ev, section_id) {
+      return uci.load("rtp2httpd").then(function () {
+        var use_config_file = uci.get(
+          "rtp2httpd",
+          section_id,
+          "use_config_file"
+        );
+
+        // In UCI mode there is nothing to reload without an external M3U
+        if (use_config_file !== "1") {
+          var m3u = uci.get("rtp2httpd", section_id, "external_m3u");
+          if (!m3u || m3u.trim() === "") {
+            alert(_("Please configure External M3U URL first"));
+            return;
+          }
+        }
+
+        return fs
+          .exec("/etc/init.d/rtp2httpd", ["reload_m3u"])
+          .then(function (res) {
+            if (res.code !== 0) {
+              var output = (res.stderr || res.stdout || "").trim();
+              throw new Error(output || "exit code " + res.code);
+            }
+            var message = E(
+              "p",
+              _(
+                "M3U / EPG reload started. Check the status dashboard or system log for the result."
+              )
+            );
+            if (ui.addTimeLimitedNotification) {
+              ui.addTimeLimitedNotification(null, message, 5000, "info");
+            } else {
+              ui.addNotification(null, message, "info");
+            }
+          })
+          .catch(function (err) {
+            ui.addNotification(
+              null,
+              E("p", _("Failed to reload M3U / EPG: %s").format(err.message || err)),
+              "danger"
+            );
+          });
+      });
+    };
 
     o = s.taboption(
       "player",
